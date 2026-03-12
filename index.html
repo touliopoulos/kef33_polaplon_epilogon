@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Κουίζ: Μέγας Αλέξανδρος</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Comfortaa:wght@300;400;700&display=swap');
+
+        body {
+            font-family: 'Comfortaa', cursive;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 24px;
+            box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+        }
+
+        .shake {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-1px, 0, 0); }
+            20%, 80% { transform: translate3d(2px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+            40%, 60% { transform: translate3d(4px, 0, 0); }
+        }
+
+        .option-btn {
+            transition: all 0.3s ease;
+        }
+
+        .option-btn:hover {
+            transform: translateY(-2px);
+            background: rgba(255, 255, 255, 0.25);
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: #00f2fe;
+            transition: width 0.3s ease;
+        }
+
+        .hidden-section {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="app" class="glass w-full max-w-lg p-8 text-white relative">
+        
+        <!-- Welcome Screen -->
+        <div id="welcome-screen">
+            <h1 class="text-3xl font-bold mb-6 text-center">Μέγας Αλέξανδρος</h1>
+            <p class="mb-6 text-center text-blue-100">Καλώς ήρθες! Πληκτρολόγησε το όνομά σου για να ξεκινήσεις το κουίζ.</p>
+            <div class="space-y-4">
+                <input type="text" id="student-name" placeholder="Το όνομά σου..." 
+                    class="w-full bg-white/10 border border-white/20 rounded-xl px-5 py-4 focus:outline-none focus:ring-2 focus:ring-blue-400 transition-all text-white placeholder-blue-200">
+                <button id="start-btn" class="w-full bg-blue-500 hover:bg-blue-600 py-4 rounded-xl font-bold text-lg shadow-lg transition-all active:scale-95">
+                    Έναρξη Παιχνιδιού
+                </button>
+            </div>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="quiz-screen" class="hidden-section">
+            <div class="flex justify-between items-center mb-4">
+                <span id="question-counter" class="text-sm font-medium">Ερώτηση 1/10</span>
+                <span id="timer" class="bg-white/20 px-3 py-1 rounded-full text-sm font-mono">00:00</span>
+            </div>
+            <div class="progress-bar mb-6">
+                <div id="progress-fill" class="progress-fill" style="width: 10%"></div>
+            </div>
+            
+            <h2 id="question-text" class="text-xl font-semibold mb-8 min-h-[80px]">Φορτώνει ερώτηση...</h2>
+            
+            <div id="options-container" class="space-y-4">
+                <!-- Options will be injected here -->
+            </div>
+
+            <div id="feedback" class="mt-6 text-center font-bold h-6 transition-all opacity-0">
+                Προσπάθησε ξανά!
+            </div>
+        </div>
+
+        <!-- End Screen -->
+        <div id="end-screen" class="hidden-section text-center">
+            <div class="text-6xl mb-4">🏆</div>
+            <h2 class="text-3xl font-bold mb-2">Συγχαρητήρια!</h2>
+            <p id="final-stats" class="text-xl mb-6 text-blue-100"></p>
+            
+            <div id="status-message" class="bg-white/10 p-4 rounded-xl mb-6 text-sm">
+                Αποστολή αποτελεσμάτων...
+            </div>
+
+            <button onclick="location.reload()" class="bg-white/20 hover:bg-white/30 px-8 py-3 rounded-full transition-all">
+                Παίξε ξανά
+            </button>
+        </div>
+
+    </div>
+
+    <script>
+        // --- Game Data & Configuration ---
+        const FORMSPREE_URL = "https://formspree.io/f/xaqpogbk";
+        const questions = [
+            { q: "Ποια πόλη ήθελε ο Μ. Αλέξανδρος να κάνει πρωτεύουσα του κράτους του;", a: ["Βαβυλώνα", "Σούσα", "Αλεξάνδρεια"], correct: 0 },
+            { q: "Τι πρόσφεραν οι ελληνικές πόλεις στον Αλέξανδρο στη Βαβυλώνα;", a: ["Χρυσά στεφάνια", "Πολεμικά πλοία", "Χάρτες"], correct: 0 },
+            { q: "Πότε πέθανε ο Μέγας Αλέξανδρος;", a: ["323 π.Χ.", "336 π.Χ.", "300 π.Χ."], correct: 0 },
+            { q: "Τι ζήτησε να δει ο Αλέξανδρος λίγο πριν πεθάνει;", a: ["Τους στρατιώτες του", "Τους γιατρούς του", "Την οικογένειά του"], correct: 0 },
+            { q: "Ποιοι ακολουθούσαν τον στρατό στην εκστρατεία;", a: ["Ιστορικοί, γεωγράφοι, καλλιτέχνες", "Μόνο έμποροι", "Μόνο ξένοι βασιλιάδες"], correct: 0 },
+            { q: "Πόσες πόλεις ονομάστηκαν Αλεξάνδρειες;", a: ["Δεκαέξι (16)", "Δώδεκα (12)", "Είκοσι (20)"], correct: 0 },
+            { q: "Τι άρχισε να διαδίδεται παντού στις νέες πόλεις;", a: ["Η ελληνική γλώσσα", "Η αιγυπτιακή θρησκεία", "Το περσικό νόμισμα"], correct: 0 },
+            { q: "Πώς ονομάστηκε η εποχή που άρχισε με τον θάνατό του;", a: ["Ελληνιστικά χρόνια", "Κλασική εποχή", "Χρυσός αιώνας"], correct: 0 },
+            { q: "Πώς αντέδρασε το στράτευμα στον θάνατο του Αλεξάνδρου;", a: ["Με μεγάλη θλίψη", "Με γιορτές", "Με αδιαφορία"], correct: 0 },
+            { q: "Τι έμαθαν οι άνθρωποι από την εκστρατεία;", a: ["Για νέες χώρες, φυτά και ζώα", "Πώς να χτίζουν μόνο πλοία", "Μόνο πώς να πολεμούν"], correct: 0 }
+        ];
+
+        // --- State Management ---
+        let currentQuestion = 0;
+        let score = 0;
+        let studentName = "";
+        let startTime, timerInterval;
+        let gameLog = [];
+        let isSubmitting = false;
+
+        // --- DOM Elements ---
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const endScreen = document.getElementById('end-screen');
+        const nameInput = document.getElementById('student-name');
+        const startBtn = document.getElementById('start-btn');
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const timerDisplay = document.getElementById('timer');
+        const feedback = document.getElementById('feedback');
+        const progressFill = document.getElementById('progress-fill');
+        const counterDisplay = document.getElementById('question-counter');
+
+        // --- Core Functions ---
+
+        function startTimer() {
+            startTime = Date.now();
+            timerInterval = setInterval(() => {
+                const elapsed = Math.floor((Date.now() - startTime) / 1000);
+                const mins = String(Math.floor(elapsed / 60)).padStart(2, '0');
+                const secs = String(elapsed % 60).padStart(2, '0');
+                timerDisplay.innerText = `${mins}:${secs}`;
+            }, 1000);
+        }
+
+        function stopTimer() {
+            clearInterval(timerInterval);
+            return Math.floor((Date.now() - startTime) / 1000);
+        }
+
+        function startGame() {
+            studentName = nameInput.value.trim();
+            if (!studentName) {
+                nameInput.classList.add('border-red-500', 'shake');
+                nameInput.style.backgroundColor = 'rgba(239, 68, 68, 0.2)';
+                setTimeout(() => {
+                    nameInput.classList.remove('shake');
+                }, 500);
+                return;
+            }
+
+            welcomeScreen.classList.add('hidden-section');
+            quizScreen.classList.remove('hidden-section');
+            startTimer();
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            const q = questions[currentQuestion];
+            questionText.innerText = q.q;
+            optionsContainer.innerHTML = '';
+            counterDisplay.innerText = `Ερώτηση ${currentQuestion + 1}/${questions.length}`;
+            progressFill.style.width = `${((currentQuestion + 1) / questions.length) * 100}%`;
+            
+            q.a.forEach((opt, index) => {
+                const btn = document.createElement('button');
+                btn.className = 'option-btn w-full text-left bg-white/10 p-4 rounded-xl border border-white/10 hover:border-white/40';
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(index);
+                optionsContainer.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(index) {
+            const q = questions[currentQuestion];
+            const isCorrect = index === q.correct;
+            
+            // Log the attempt
+            gameLog.push({
+                question: q.q,
+                choice: q.a[index],
+                result: isCorrect ? "Σωστό" : "Λάθος",
+                timestamp: new Date().toLocaleTimeString()
+            });
+
+            if (isCorrect) {
+                score++;
+                feedback.innerText = "Σωστά! 🎉";
+                feedback.classList.remove('text-red-300', 'opacity-0');
+                feedback.classList.add('text-green-300', 'opacity-100');
+                
+                setTimeout(() => {
+                    feedback.classList.add('opacity-0');
+                    currentQuestion++;
+                    if (currentQuestion < questions.length) {
+                        loadQuestion();
+                    } else {
+                        finishGame();
+                    }
+                }, 1000);
+            } else {
+                feedback.innerText = "Λάθος προσπάθεια. Δοκίμασε ξανά!";
+                feedback.classList.remove('text-green-300', 'opacity-0');
+                feedback.classList.add('text-red-300', 'opacity-100');
+                
+                // Shake effect on error
+                const btns = optionsContainer.querySelectorAll('button');
+                btns[index].classList.add('bg-red-500/20', 'border-red-500/50');
+                
+                setTimeout(() => {
+                    feedback.classList.add('opacity-0');
+                }, 2000);
+            }
+        }
+
+        async function finishGame() {
+            const finalTime = stopTimer();
+            quizScreen.classList.add('hidden-section');
+            endScreen.classList.remove('hidden-section');
+            
+            document.getElementById('final-stats').innerText = 
+                `Όνομα: ${studentName}\nΣκορ: ${score}/${questions.length}\nΧρόνος: ${finalTime} δευτ.`;
+
+            await sendResults(finalTime);
+        }
+
+        async function sendResults(timeTaken) {
+            if (isSubmitting) return;
+            isSubmitting = true;
+
+            const status = document.getElementById('status-message');
+            const data = {
+                "Ονοματεπώνυμο": studentName,
+                "Σκορ": `${score}/${questions.length}`,
+                "Χρόνος (δευτ)": timeTaken,
+                "Ιστορικό (Log)": JSON.stringify(gameLog, null, 2)
+            };
+
+            try {
+                const response = await fetch(FORMSPREE_URL, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                if (response.ok) {
+                    status.innerText = "✅ Τα αποτελέσματα στάλθηκαν επιτυχώς!";
+                    status.classList.add('text-green-300');
+                } else {
+                    throw new Error('Σφάλμα διακομιστή');
+                }
+            } catch (error) {
+                status.innerText = "❌ Πρόβλημα κατά την αποστολή. Ενημερώστε τον δάσκαλό σας.";
+                status.classList.add('text-red-300');
+                isSubmitting = false; // Allow retry if failed
+            }
+        }
+
+        // --- Event Listeners ---
+        startBtn.addEventListener('click', startGame);
+        
+        nameInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') startGame();
+        });
+
+        nameInput.addEventListener('input', () => {
+            nameInput.classList.remove('border-red-500');
+            nameInput.style.backgroundColor = 'rgba(255, 255, 255, 0.1)';
+        });
+
+    </script>
+</body>
+</html>
